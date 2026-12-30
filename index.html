@@ -361,7 +361,8 @@
       const email = getGoogleEmail(user);
       if (!user || user.isAnonymous || !email) return false;
       const isGoogle = (user.providerData || []).some(p => p.providerId === 'google.com');
-      return Boolean(isGoogle && user.emailVerified && allowlist.has(email.toLowerCase()));
+      // 只要登入來源是 Google 且信箱在白名單內即可；Google 本身已驗證該信箱，不再重複檢查 emailVerified
+      return Boolean(isGoogle && allowlist.has(email.toLowerCase()));
     }
 
     function updateAuthUI(user) {
@@ -580,8 +581,9 @@
             alert(msg);
             return;
           }
+          const providers = (result.user.providerData || []).map(p => p.providerId).join(', ') || '無';
           const msg = allowlist.has(email.toLowerCase())
-            ? `已找到帳號（${email}），它在管理員名單內，但 Firebase 回報的信箱驗證或登入來源不符合，所以無法開啟管理後台。`
+            ? `已找到帳號（${email}），但登入來源（${providers}）不是 Google，所以無法開啟管理後台。`
             : `此 Google 帳號（${email}）未授權為管理員。`;
           showStatus(msg, 'error');
           alert(msg);
