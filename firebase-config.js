@@ -9,6 +9,6 @@ export const firebaseConfig = {
 
 // 僅允許清單內的 Google 帳號開啟管理後台（正式權限仍須由 Firestore 安全規則把關）
 export const allowedAdminEmails = [
-            "eagrote.tw@gmail.com"
+            "eagrote.tw@gmail.com",
             "jasperhclin@gmail.com"
         ];
