@@ -299,7 +299,8 @@
   </script>
 
   <script type="module">
-    import { firebaseConfig, allowedAdminEmails } from './firebase-config.js';
+    // 帶版本參數，避免瀏覽器快取舊版管理員名單
+    import { firebaseConfig, allowedAdminEmails } from './firebase-config.js?v=20261230a';
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
       getAuth,
@@ -579,7 +580,9 @@
             alert(msg);
             return;
           }
-          const msg = `此 Google 帳號（${email}）未授權為管理員。`;
+          const msg = allowlist.has(email.toLowerCase())
+            ? `已找到帳號（${email}），它在管理員名單內，但 Firebase 回報的信箱驗證或登入來源不符合，所以無法開啟管理後台。`
+            : `此 Google 帳號（${email}）未授權為管理員。`;
           showStatus(msg, 'error');
           alert(msg);
           return;
