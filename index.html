@@ -350,10 +350,17 @@
       status.classList.toggle('ok', type === 'ok');
     }
 
+    function getGoogleEmail(user) {
+      if (!user) return '';
+      const googleProfile = (user.providerData || []).find(p => p.providerId === 'google.com');
+      return String(user.email || (googleProfile && googleProfile.email) || '').trim();
+    }
+
     function isAuthorizedAdmin(user) {
-      if (!user || user.isAnonymous || !user.email) return false;
-      const isGoogle = user.providerData?.some(p => p.providerId === 'google.com');
-      return Boolean(isGoogle && user.emailVerified && allowlist.has(user.email.toLowerCase()));
+      const email = getGoogleEmail(user);
+      if (!user || user.isAnonymous || !email) return false;
+      const isGoogle = (user.providerData || []).some(p => p.providerId === 'google.com');
+      return Boolean(isGoogle && user.emailVerified && allowlist.has(email.toLowerCase()));
     }
 
     function updateAuthUI(user) {
@@ -559,17 +566,25 @@
         return;
       }
       const provider = new GoogleAuthProvider();
+      provider.addScope('email');
       provider.setCustomParameters({ prompt: 'select_account' });
       try {
         const result = await signInWithPopup(auth, provider);
+        const email = getGoogleEmail(result.user);
         if (!isAuthorizedAdmin(result.user)) {
           await signOut(auth);
-          const msg = `此 Google 帳號（${result.user.email || '未知'}）未授權為管理員。`;
+          if (!email) {
+            const msg = 'Google 已登入，但沒有取得你的 Email，所以無法核對管理員身分。請重新整理網頁再試一次，並在 Google 同意畫面允許分享 Email。';
+            showStatus(msg, 'error');
+            alert(msg);
+            return;
+          }
+          const msg = `此 Google 帳號（${email}）未授權為管理員。`;
           showStatus(msg, 'error');
           alert(msg);
           return;
         }
-        showStatus(`已登入管理帳號：${result.user.email}`, 'ok');
+        showStatus(`已登入管理帳號：${email}`, 'ok');
       } catch (err) {
         if (err.code === 'auth/popup-closed-by-user') return;
         const hints = {
