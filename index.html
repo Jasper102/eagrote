@@ -515,20 +515,35 @@
     }
 
     async function handleGoogleLogin() {
+      if (location.protocol === 'file:') {
+        const msg = '目前是直接開啟本機檔案（file://），Firebase 不支援 Google 彈窗登入。請改用本機伺服器（http://localhost）或發布後的網址開啟。';
+        showStatus(msg, 'error');
+        alert(msg);
+        return;
+      }
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       try {
         const result = await signInWithPopup(auth, provider);
         if (!isAuthorizedAdmin(result.user)) {
           await signOut(auth);
-          showStatus('此 Google 帳號未授權為管理員。', 'error');
+          const msg = `此 Google 帳號（${result.user.email || '未知'}）未授權為管理員。`;
+          showStatus(msg, 'error');
+          alert(msg);
           return;
         }
         showStatus(`已登入管理帳號：${result.user.email}`, 'ok');
       } catch (err) {
-        if (err.code !== 'auth/popup-closed-by-user') {
-          showStatus(`Google 登入失敗：${err.code}`, 'error');
-        }
+        if (err.code === 'auth/popup-closed-by-user') return;
+        const hints = {
+          'auth/unauthorized-domain': '目前網域尚未加入 Firebase 授權網域（Authentication → Settings → Authorized domains）。',
+          'auth/operation-not-allowed': 'Firebase 尚未啟用 Google 登入（Authentication → Sign-in method → Google）。',
+          'auth/operation-not-supported-in-this-environment': '目前環境不支援彈窗登入，請確認是以 http/https 網址開啟。',
+          'auth/popup-blocked': '瀏覽器封鎖了登入彈窗，請允許此網站顯示彈出式視窗。'
+        };
+        const msg = hints[err.code] || `Google 登入失敗（${err.code || 'unknown'}）：${err.message || ''}`;
+        showStatus(msg, 'error');
+        alert(msg);
       }
     }
 
