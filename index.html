@@ -264,6 +264,40 @@
     <button class="pill close-modal" style="position:absolute;right:18px;top:18px">關閉</button>
   </div>
 
+  <!-- 若 Firebase 程式庫因網路封鎖而載入失敗，主程式不會執行；以下看門狗負責顯示原因 -->
+  <script>
+    (function () {
+      var warn = function (text) {
+        var s = document.getElementById('cloud-status');
+        if (s) {
+          s.textContent = text;
+          s.classList.add('error');
+          s.classList.remove('ok');
+        }
+      };
+      var offlineMsg = 'Firebase 程式庫無法載入：這個網路連不上 Google 服務（www.gstatic.com）。請改回原本可用的網路，或確認此網路可開啟 Google／Firebase 後重新整理。';
+      window.__eagroteFatal = function (detail) {
+        if (window.__eagroteBooted) return;
+        var msg = offlineMsg + (detail ? '（' + detail + '）' : '');
+        window.__eagroteFatalMsg = msg;
+        warn(msg);
+      };
+      document.getElementById('google-login-btn').addEventListener('click', function (e) {
+        if (window.__eagroteBooted) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alert(window.__eagroteFatalMsg || offlineMsg);
+      });
+      window.addEventListener('offline', function () {
+        if (!window.__eagroteBooted) window.__eagroteFatal('瀏覽器顯示目前離線');
+      });
+      setTimeout(function () {
+        if (window.__eagroteBooted) return;
+        window.__eagroteFatal('等待超過 8 秒');
+      }, 8000);
+    })();
+  </script>
+
   <script type="module">
     import { firebaseConfig, allowedAdminEmails } from './firebase-config.js';
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
@@ -284,6 +318,9 @@
       deleteDoc,
       doc
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // 所有 Firebase 模組都載入成功後才設為 true，看門狗據此判斷
+    window.__eagroteBooted = true;
 
     const $ = s => document.querySelector(s);
     const list = $('#records');
